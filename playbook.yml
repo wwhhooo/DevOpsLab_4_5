@@ -1,0 +1,47 @@
+---
+- name: Deploy nginx
+  hosts: webserver
+  become: true
+  become_method: sudo
+
+  tasks:
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: yes
+
+    - name: Install NMAP
+      apt:
+          name: nmap
+          state: latest
+          update_cache: True
+
+    - name: Start and enable nginx
+      service:
+        name: nginx
+        state: started
+        enabled: yes
+
+    - name: Copy index.html
+      copy:
+        src: ./index.html
+        dest: /var/www/html/index.html
+        owner: www-data
+        group: www-data
+        mode: '0644'
+
+    - name: Copy nmap targets list
+      copy:
+        src: ./targets.txt
+        dest: ~/targets.txt
+        force: yes #перезаписывает файл на сервере
+        mode: '0644'
+
+    - name: Run nmap
+      shell: "nmap -iL ~/targets.txt -p 80 -oG -"
+      register: nmap_result
+
+    - name: Nmap output
+      debug:
+        msg: "{{ nmap_result.stdout_lines }}"
